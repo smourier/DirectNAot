@@ -84,6 +84,7 @@ public static class SystemUtilities
         }
     }
 
+    [Obsolete("System.Reflection.ProcessorArchitecture has no ARM64 value, an ARM64 machine reads as None. Use RuntimeInformation.OSArchitecture.")]
     public static ProcessorArchitecture GetProcessorArchitecture()
     {
         Functions.GetNativeSystemInfo(out var si);

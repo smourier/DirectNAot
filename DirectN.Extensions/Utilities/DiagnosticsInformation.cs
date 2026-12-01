@@ -46,8 +46,15 @@ public class DiagnosticsInformation(Assembly? assembly = null, Window? window = 
     [Category("System")]
     public int ProcessorCount => Environment.ProcessorCount;
 
-    [Category("System")]
+    [Browsable(false)]
+    [Obsolete("System.Reflection.ProcessorArchitecture has no ARM64 value, an ARM64 machine reads as None. Use OSArchitecture, and ProcessArchitecture for the running process.")]
     public ProcessorArchitecture ProcessorArchitecture => SystemUtilities.GetProcessorArchitecture();
+
+    [Category("System")]
+    public Architecture OSArchitecture => RuntimeInformation.OSArchitecture;
+
+    [Category("Process")]
+    public Architecture ProcessArchitecture => RuntimeInformation.ProcessArchitecture;
 
     [Category(".NET")]
     public string? SystemVersion => typeof(Uri).Assembly.GetInformationalVersion();
@@ -230,11 +237,8 @@ public class DiagnosticsInformation(Assembly? assembly = null, Window? window = 
             if (key?.GetValue("SMBiosData") is byte[] bytes)
             {
                 //+ detect known emulators
-                if (SearchASCIICaseInsensitive(bytes, "Microsoft Corporation - Virtual Machine"))
+                if (SearchASCIICaseInsensitive(bytes, "Hyper-V"))
                     return "Hyper-V";
-
-                if (SearchASCIICaseInsensitive(bytes, "Microsoft"))
-                    return "Virtual PC";
 
                 if (SearchASCIICaseInsensitive(bytes, "VMWare"))
                     return "VMWare";
