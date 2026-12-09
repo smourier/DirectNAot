@@ -72,7 +72,7 @@ public class DiagnosticsInformation(Assembly? assembly = null, Window? window = 
     public string Bitness => GetBitness();
 
     [Category("Process")]
-    public string Culture => CultureInfo.CurrentCulture.Name.Nullify() ?? CultureInfo.CurrentCulture.NativeName.Nullify() ?? CultureInfo.CurrentCulture.TwoLetterISOLanguageName + ", UI: " + CultureInfo.CurrentUICulture.Name.Nullify() ?? CultureInfo.CurrentUICulture.NativeName.Nullify() ?? CultureInfo.CurrentUICulture.TwoLetterISOLanguageName + ", Installed: " + CultureInfo.InstalledUICulture.Name;
+    public string Culture => $"{DescribeCulture(CultureInfo.CurrentCulture)}, UI: {DescribeCulture(CultureInfo.CurrentUICulture)}, Installed: {CultureInfo.InstalledUICulture.Name}";
 
     [Category("Process")]
     public string Now => DateTime.Now + ", Utc: " + DateTime.UtcNow;
@@ -188,6 +188,8 @@ public class DiagnosticsInformation(Assembly? assembly = null, Window? window = 
             yield return tar.monitorFriendlyDeviceName + " " + display.DeviceName + dpi;
         }
     }
+
+    private static string DescribeCulture(CultureInfo culture) => culture.Name.Nullify() ?? culture.NativeName.Nullify() ?? culture.TwoLetterISOLanguageName;
 
     public static string GetBitness()
     {
