@@ -18,7 +18,7 @@ public class StorageMedium(STGMEDIUM medium) : IDisposable
 
         if (_medium.tymed == (uint)TYMED.TYMED_ISTREAM)
         {
-            using var istream = ComObject.FromPointer<IStream>(_medium.u.pstm);
+            using var istream = ComObject.FromBorrowedPointer<IStream>(_medium.u.pstm);
             if (istream == null)
                 return null;
 

@@ -218,7 +218,7 @@ public static class Clipboard
                     return Constants.E_FAIL;
                 }
 
-                using var strm = ComObject.FromPointer<IStream>(medium.u.pstm);
+                using var strm = ComObject.FromBorrowedPointer<IStream>(medium.u.pstm);
                 if (strm is null)
                 {
                     value = default;
@@ -334,7 +334,7 @@ public static class Clipboard
                     return Constants.E_FAIL;
                 }
 
-                using var strm = ComObject.FromPointer<IStream>(medium.u.pstm);
+                using var strm = ComObject.FromBorrowedPointer<IStream>(medium.u.pstm);
                 if (strm is null)
                 {
                     value = null;
@@ -415,7 +415,7 @@ public static class Clipboard
                 return Constants.E_FAIL;
             }
 
-            var strm = ComObject.FromPointer<IStream>(medium.u.pstm);
+            var strm = ComObject.FromBorrowedPointer<IStream>(medium.u.pstm);
             if (strm is null)
             {
                 stream = null;

@@ -151,6 +151,19 @@ public abstract class ComObject : IComObject
         return new ComObject<T>(t, releaseOnDispose);
     }
 
+    public static IComObject<T>? FromBorrowedPointer<T>(nint unknown, CreateObjectFlags flags = CreateObjectFlags.UniqueInstance, bool releaseOnDispose = true)
+    {
+        if (unknown == 0)
+            return null;
+
+        if (flags == CreateObjectFlags.UniqueInstance)
+        {
+            Marshal.AddRef(unknown);
+        }
+
+        return FromPointer<T>(unknown, flags, releaseOnDispose);
+    }
+
     public static object? FromPointer(nint unknown, CreateObjectFlags flags = CreateObjectFlags.UniqueInstance)
     {
 #if DEBUG
