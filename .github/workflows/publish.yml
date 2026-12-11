@@ -98,9 +98,16 @@ jobs:
         with:
           user: smourier
 
+      # the packages are listed here rather than handed to dotnet nuget push as artifacts/*.nupkg,
+      # which pwsh passes through as it is and nuget then looks for a file with a star in its name.
       - name: push
         if: inputs.publish
         shell: pwsh
         env:
           NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
-        run: dotnet nuget push artifacts/*.nupkg --api-key $env:NUGET_API_KEY --source https://api.nuget.org/v3/index.json
+        run: |
+          foreach ($package in Get-ChildItem artifacts -Filter *.nupkg)
+          {
+              dotnet nuget push $package.FullName --api-key $env:NUGET_API_KEY --source https://api.nuget.org/v3/index.json
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
