@@ -1,0 +1,106 @@
+# Packs DirectNAot and DirectNAot.Extensions and publishes them to nuget.org, with no key stored anywhere.
+# nuget.org trades the run's own GitHub token for an API key that lasts an hour, through Trusted Publishing,
+# so the only thing to keep in step is the policy on nuget.org, which names this repository and this file.
+#
+# Nothing here runs on its own. Start it from the Actions tab, or from a machine with the GitHub CLI:
+#
+#     gh workflow run publish.yml                      packs and leaves the packages as artifacts.
+#     gh workflow run publish.yml -f publish=true      packs and pushes to nuget.org.
+#     gh run watch                                     follows the run that just started.
+#
+# The version comes from <Version> in the two project files, so bumping that decides what is published.
+# A version already on nuget.org stops the run, since a published version can never be replaced, only followed.
+name: publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch, tag or commit to pack. Leave empty for the default branch.'
+        required: false
+        default: ''
+      publish:
+        description: 'Push to nuget.org'
+        type: boolean
+        required: false
+        default: false
+
+jobs:
+  publish:
+    runs-on: windows-latest
+
+    permissions:
+      # the token nuget.org trades for a short lived API key. A job is given none of it unless it asks.
+      id-token: write
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: cache NuGet
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      # both are packed by name, since packing Extensions alone would only build DirectN, not pack it.
+      # GeneratePackageOnBuild is on in the project, so it is turned off here for pack to write once, to -o.
+      - name: pack
+        run: |
+          dotnet pack DirectN/DirectN.csproj -c Release -p:GeneratePackageOnBuild=false -o ${{ github.workspace }}/artifacts
+          dotnet pack DirectN.Extensions/DirectN.Extensions.csproj -c Release -p:GeneratePackageOnBuild=false -o ${{ github.workspace }}/artifacts
+
+      - name: upload DirectNAot-nupkg
+        uses: actions/upload-artifact@v7
+        with:
+          name: DirectNAot-nupkg
+          path: artifacts/*.nupkg
+          if-no-files-found: error
+
+      # a version pushed to nuget.org can never be replaced, so it is read back before anything is sent.
+      - name: check the versions
+        if: inputs.publish
+        shell: pwsh
+        run: |
+          foreach ($package in Get-ChildItem artifacts -Filter *.nupkg)
+          {
+              if ($package.BaseName -notmatch '^(?<id>.+?)\.(?<version>\d+\.\d+\.\d+.*)$')
+              {
+                  throw "$($package.Name) is not named <id>.<version>"
+              }
+
+              $id = $Matches.id
+              $version = $Matches.version
+
+              # an id that has never been published answers 404, which is what a first publish looks like.
+              try { $published = (Invoke-RestMethod "https://api.nuget.org/v3-flatcontainer/$($id.ToLowerInvariant())/index.json").versions } catch { $published = @() }
+              if ($published -contains $version)
+              {
+                  throw "$id $version is already on nuget.org. Bump <Version> and run this again."
+              }
+
+              "$id $version is new"
+          }
+
+      # the key lasts an hour, so it is asked for right before the push rather than at the start of the run.
+      # user is the nuget.org account that owns the packages, the one holding the Trusted Publishing policy.
+      - name: nuget.org login
+        id: nuget
+        if: inputs.publish
+        uses: NuGet/login@v1
+        with:
+          user: smourier
+
+      - name: push
+        if: inputs.publish
+        shell: pwsh
+        env:
+          NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
+        run: dotnet nuget push artifacts/*.nupkg --api-key $env:NUGET_API_KEY --source https://api.nuget.org/v3/index.json
